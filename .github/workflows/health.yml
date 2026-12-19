@@ -1,0 +1,29 @@
+name: 站点巡检
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 1'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: 核对线上页面和资源
+        run: |
+          set -eu
+          for file in docs/*.html docs/*.webp docs/*.css docs/*.jpg docs/robots.txt docs/sitemap.xml; do
+            path=${file#docs/}
+            if [ "$path" = index.html ]; then path=''; fi
+            curl --fail --silent --show-error --retry 2 --max-time 20 "https://wildaxiang.github.io/$path" -o "$RUNNER_TEMP/live"
+            cmp "$file" "$RUNNER_TEMP/live"
+          done
+          status=$(curl -sS --max-time 20 -o "$RUNNER_TEMP/missing" -w '%{http_code}' https://wildaxiang.github.io/missing-page-check/)
+          test "$status" = 404
+          grep -q '没找到这一页' "$RUNNER_TEMP/missing"
+          curl -fsSL --retry 2 --max-time 20 https://wildaxiang.github.io/wild-designer/ -o "$RUNNER_TEMP/gallery"
+          grep -q 'Wild Designer' "$RUNNER_TEMP/gallery"

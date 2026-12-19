@@ -1,0 +1,26 @@
+# 本机与编辑器文件
+.DS_Store
+._*
+.idea/
+.vscode/
+.claude/settings.local.json
+
+# 本地配置和凭据
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Python 构建环境
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# 调试和预览文件；docs/ 是 Pages 发布目录，必须保留
+/tmp/
+/test-results/
+/playwright-report/
+*.log

@@ -1,5 +1,6 @@
 """只从指定快照提取已确认公开的文章和图片。"""
 from html import escape
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import sys
@@ -92,6 +93,11 @@ def metadata(page, title, description, alt):
 
 def build(source, out):
     title, body = article(source)
+    archive = source / 'output/2026-12-19-first-post-candidates/README.md'
+    links = re.findall(r'\[公众号原文\]\((https://mp\.weixin\.qq\.com/s/[\w-]+)\)', archive.read_text(encoding='utf-8'))
+    if len(links) != 1:
+        raise ValueError('请在首篇作品归档中确认唯一的公众号原文短链接')
+    original = links[0]
     artwork(source, out)
     pages = {
         'index': ('野生阿象 · Wild Axiang｜文章与开源项目', '我是阿象，一名程序员，也是个自媒体新人。在这里读我的创作随笔，试试自媒体工作台和野生设计师。', 'Stay wild. Stay curious. 小象提笔向前走'),
@@ -99,7 +105,9 @@ def build(source, out):
     }
     for page, info in pages.items():
         template = (ROOT / (page + '.html')).read_text(encoding='utf-8')
-        html = template.replace('{{head}}', metadata(page, *info)).replace('{{title}}', escape(title)).replace('{{body}}', body)
+        html = (template.replace('{{head}}', metadata(page, *info))
+                .replace('{{original}}', original)
+                .replace('{{title}}', escape(title)).replace('{{body}}', body))
         (out / (page + '.html')).write_text(html, encoding='utf-8')
     for file in ['site.css', '404.html']:
         (out / file).write_bytes((ROOT / file).read_bytes())

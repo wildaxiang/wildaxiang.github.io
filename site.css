@@ -44,8 +44,9 @@ img.art,.card img {display:block; width:100%; height:auto; mix-blend-mode:multip
 .story img {width:72px; position:absolute; right:12px; top:5px}
 .story h3 {margin-top:20px; color:var(--ink)}
 .story p {font-weight:400; font-size:15px}
-.story:hover {text-decoration:none; background:#e1eff9}
-.story:hover b {text-decoration:underline; text-underline-offset:4px}
+.original::after {content:''; position:absolute; inset:0; border-radius:8px}
+.original:hover {text-decoration:underline; text-underline-offset:4px}
+.local {position:relative; z-index:1; font-weight:400; color:var(--body)}
 .pair {align-items:stretch}
 .pair article {display:flex; flex-direction:column}
 .card {display:block; margin-inline:-1%}

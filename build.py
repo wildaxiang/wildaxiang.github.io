@@ -98,6 +98,9 @@ def build(source, out):
     if len(links) != 1:
         raise ValueError('请在首篇作品归档中确认唯一的公众号原文短链接')
     original = links[0]
+    wechat = (ROOT / 'wechat.html').read_text(encoding='utf-8')
+    qr = source / 'assets/wechat/official-account.jpg'
+    (out / qr.name).write_bytes(qr.read_bytes())
     artwork(source, out)
     pages = {
         'index': ('野生阿象 · Wild Axiang｜文章与开源项目', '我是阿象，一名程序员，也是个自媒体新人。在这里读我的创作随笔，试试自媒体工作台和野生设计师。', 'Stay wild. Stay curious. 小象提笔向前走'),
@@ -107,6 +110,7 @@ def build(source, out):
         template = (ROOT / (page + '.html')).read_text(encoding='utf-8')
         html = (template.replace('{{head}}', metadata(page, *info))
                 .replace('{{original}}', original)
+                .replace('{{wechat}}', wechat.strip())
                 .replace('{{title}}', escape(title)).replace('{{body}}', body))
         (out / (page + '.html')).write_text(html, encoding='utf-8')
     for file in ['site.css', '404.html']:

@@ -83,6 +83,30 @@
     <p>如果你也想做自媒体，却还没开始，欢迎聊聊：现在最让你犹豫的是什么？</p>
     <p>也恭喜自己，终于迈出了这一步。</p>
   </article>
+  <aside class="wechat" aria-label="微信公众号">
+  <img src="official-account.jpg" width="129" height="129" alt="野生阿象微信公众号二维码">
+  <div>
+    <strong>微信公众号 · 野生阿象</strong>
+    <p class="hint" role="status"><span>微信扫码，或搜索公众号 ID</span><span>长按识别二维码，或复制 ID 到微信搜索</span></p>
+    <div class="account"><code>wildaxiang</code><button type="button" hidden>复制 ID</button></div>
+  </div>
+</aside>
+<script>
+  const account = document.querySelector('.account');
+  const copy = account.querySelector('button');
+  const hint = document.querySelector('.wechat .hint');
+  if (navigator.clipboard?.writeText) {
+    copy.hidden = false;
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(account.querySelector('code').textContent);
+        hint.textContent = '已复制公众号 ID，去微信搜索即可';
+      } catch {
+        hint.textContent = '请手动选中下方 ID 复制，或用微信扫码';
+      }
+    });
+  }
+</script>
 </main>
 <footer class="links"><a href="./#projects">看看开源项目 →</a><a href="./#contact">一起交流 →</a><a href="#top">回到顶部 ↑</a></footer>
 </body>

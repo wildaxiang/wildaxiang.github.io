@@ -51,6 +51,7 @@ img.art,.card img {display:block; width:100%; height:auto; mix-blend-mode:multip
 .story h3 {margin-top:20px; color:var(--ink)}
 .story p {font-weight:400; font-size:15px}
 .story:is(:hover,:focus-visible) {background:#e2f0fb; color:var(--deep); text-decoration:none}
+.story:is(:hover,:focus-visible) b {text-decoration:underline; text-underline-offset:4px}
 @media(prefers-reduced-motion:no-preference){
   .story {transition:background-color .16s ease, color .16s ease}
 }

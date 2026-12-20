@@ -22,6 +22,12 @@ jobs:
             curl --fail --silent --show-error --retry 2 --max-time 20 "https://wildaxiang.github.io/$path" -o "$RUNNER_TEMP/live"
             cmp "$file" "$RUNNER_TEMP/live"
           done
+          # 核验首篇卡片及历史地址，不把微信验证页当作正文。
+          original=$(grep -oE 'https://mp\.weixin\.qq\.com/s/[A-Za-z0-9_-]+' docs/first-post.html | sort -u)
+          test -n "$original"
+          grep -Fq "class=\"story\" href=\"$original\"" docs/index.html
+          grep -Fq "content=\"0;url=$original\"" docs/first-post.html
+          grep -Fq "href=\"$original\"" docs/first-post.html
           status=$(curl -sS --max-time 20 -o "$RUNNER_TEMP/missing" -w '%{http_code}' https://wildaxiang.github.io/missing-page-check/)
           test "$status" = 404
           grep -q '没找到这一页' "$RUNNER_TEMP/missing"

@@ -1,5 +1,7 @@
 """只从指定快照提取已确认公开的文章和图片。"""
 from html import escape
+from hashlib import sha256
+import json
 import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -36,7 +38,7 @@ def artwork(source, out):
         cover.save(out / 'index.jpg', quality=94, optimize=True)
 
 
-def metadata(title, description, alt):
+def metadata(title, description, alt, css):
     title = escape(title)
     return f'''<meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -45,7 +47,7 @@ def metadata(title, description, alt):
   <meta name="author" content="野生阿象">
   <link rel="canonical" href="{URL}">
   <link rel="icon" href="avatar.webp">
-  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="{css}">
   <meta property="og:site_name" content="野生阿象">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:type" content="website">
@@ -63,25 +65,59 @@ def metadata(title, description, alt):
   <meta name="twitter:image:alt" content="{alt}">'''
 
 
+def field(text, pattern, label):
+    matches = re.findall(pattern, text, re.MULTILINE)
+    if len(matches) != 1 or not matches[0].strip():
+        raise ValueError(f'请核对工作台中的{label}，需要唯一的非空值')
+    return matches[0].strip()
+
+
+def public_copy(source):
+    # 仅提取约定位置的一行公开文案，不渲染整份 Markdown。
+    readme = (source / 'README.md').read_text(encoding='utf-8')
+    brand = (source / 'context/brand.md').read_text(encoding='utf-8')
+    post = source / 'output/2026-12-19-first-post-candidates'
+    archive = (post / 'README.md').read_text(encoding='utf-8')
+    article = (post / 'wechat/article.md').read_text(encoding='utf-8')
+    front, body = article.removeprefix('---\n').split('\n---\n', 1)
+    summary = json.loads(field(front, r'^summary: (.+)$', '文章摘要'))
+    if not isinstance(summary, str) or not summary.strip():
+        raise ValueError('文章摘要应为非空字符串')
+    def project(name):
+        return field(readme, rf'^\[!\[{name} · [^\n]+\n\n([^\n]+)$', name)
+
+    values = {
+        'intro': field(readme, r'^我是阿象（Axiang），(.+)$', '个人介绍'),
+        'sharing': field(readme, r'^正在探索[^。]+。(这里分享.+)$', '分享内容'),
+        'invitation': field(readme, r'^## 一起交流\n\n(.+)$', '交流邀请'),
+        'motto': field(brand, r'^- \*\*仓库简介\*\*：(.+)$', '仓库简介'),
+        'workspace': project('Wild Axiang'),
+        'designer': project('Wild Designer'),
+        'title': field(body, r'^# (.+)$', '正式稿标题'),
+        'summary': summary,
+        'original': field(archive, r'\[公众号原文\]\((https://mp\.weixin\.qq\.com/s/[A-Za-z0-9_-]+)\)', '公众号原文短链接'),
+    }
+    values = {key: escape(text) for key, text in values.items()}
+    headline = escape(field(brand, r'^- \*\*公众号和 X 简介\*\*：(.+)$', '品牌简介'))
+    values['headline'] = headline.replace('，', '，<br>', 1).replace('创造什么', '<em>创造什么</em>')
+    return values
+
+
 def build(source, out):
-    archive = (source / 'output/2026-12-19-first-post-candidates/README.md').read_text(encoding='utf-8')
-    title = re.search(r'^# (.+)$', archive, re.MULTILINE)
-    if not title or not title[1].strip():
-        raise ValueError('请在作品归档中填写标题')
-    links = re.findall(r'\[公众号原文\]\((https://mp\.weixin\.qq\.com/s/[A-Za-z0-9_-]+)\)', archive)
-    if len(links) != 1:
-        raise ValueError('请在首篇作品归档中确认唯一的公众号原文短链接')
-    original = links[0]
-    wechat = (ROOT / 'wechat.html').read_text(encoding='utf-8')
+    values = public_copy(source)
+    original = values['original']
+    style = (ROOT / 'site.css').read_bytes()
+    css = 'site.css?v=' + sha256(style).hexdigest()[:12]
+    (out / 'site.css').write_bytes(style)
+    values['wechat'] = (ROOT / 'wechat.html').read_text(encoding='utf-8').strip()
     qr = source / 'assets/wechat/official-account.jpg'
     (out / qr.name).write_bytes(qr.read_bytes())
     artwork(source, out)
-    head = metadata('野生阿象 · Wild Axiang｜文章与开源项目',
-                    '我是阿象，一名程序员，也是个自媒体新人。在这里读我的创作随笔，试试自媒体工作台和野生设计师。',
-                    'Stay wild. Stay curious. 小象提笔向前走')
+    values['head'] = metadata('野生阿象 · Wild Axiang｜文章与开源项目',
+                              '我是阿象，一名程序员，也是个自媒体新人。在这里读我的创作随笔，试试自媒体工作台和野生设计师。',
+                              'Stay wild. Stay curious. 小象提笔向前走', css)
     template = (ROOT / 'index.html').read_text(encoding='utf-8')
-    html = (template.replace('{{head}}', head).replace('{{wechat}}', wechat.strip())
-            .replace('{{original}}', original).replace('{{title}}', escape(title[1].strip())))
+    html = re.sub(r'{{(\w+)}}', lambda match: values[match[1]], template)
     (out / 'index.html').write_text(html, encoding='utf-8')
     # 为已分享的旧地址保留静态跳转，不再输出文章正文。
     redirect = f'''<!doctype html>
@@ -97,8 +133,8 @@ def build(source, out):
 </html>
 '''
     (out / 'first-post.html').write_text(redirect, encoding='utf-8')
-    for file in ['site.css', '404.html']:
-        (out / file).write_bytes((ROOT / file).read_bytes())
+    missing = (ROOT / '404.html').read_text(encoding='utf-8')
+    (out / '404.html').write_text(missing.replace('{{css}}', css), encoding='utf-8')
     (out / '.nojekyll').touch()
     (out / 'robots.txt').write_text(f'User-agent: *\nAllow: /\n\nSitemap: {URL}sitemap.xml\n')
     entries = f'  <url><loc>{URL}</loc></url>\n'

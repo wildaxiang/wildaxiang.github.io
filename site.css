@@ -15,7 +15,7 @@ h2 {font-size:22px; margin-bottom:18px}
 h3 {font-size:clamp(19px,5.2vw,25px)}
 p {color:var(--body); margin:10px 0; text-wrap:pretty}
 a {color:var(--blue); text-decoration:none; font-weight:600; display:inline-flex; align-items:center; min-height:44px}
-a:hover {text-decoration:underline; text-underline-offset:5px; color:var(--deep)}
+a:where(:not(.story)):hover {text-decoration:underline; text-underline-offset:5px; color:var(--deep)}
 a:focus-visible {outline:3px solid var(--blue); outline-offset:4px; border-radius:3px}
 a:active {opacity:.72}
 .skip {position:absolute; top:-100px; padding:8px; background:white}
@@ -24,12 +24,16 @@ header,nav,.links,.end {display:flex; align-items:center}
 header,.end {justify-content:space-between}
 header {padding:10px 0; font-size:14px; border-bottom:1px solid var(--rule)}
 header a {color:var(--ink)}
-nav {gap:clamp(12px,4vw,36px)}
+nav {gap:clamp(14px,3vw,36px)}
+@media(max-width:420px){
+  header {flex-wrap:wrap; padding:6px 0 0}
+  nav {width:100%; justify-content:space-between; padding-inline:4px}
+}
 .brand {font-size:17px; font-weight:750; gap:4px}
 .brand img {width:38px; height:auto}
 .links {gap:4px clamp(16px,5vw,28px); flex-wrap:wrap; font-size:15px}
 .primary {background:var(--blue); color:white; border-radius:7px; padding:8px 18px}
-.primary:hover {background:var(--deep); color:white; text-decoration:none}
+a.primary:hover {background:var(--deep); color:white; text-decoration:none}
 section,footer {padding:30px 0; border-bottom:1px solid var(--rule)}
 .intro,.pair {display:grid; gap:30px; align-items:center}
 .intro {padding:36px 0 28px}
@@ -37,6 +41,8 @@ section,footer {padding:30px 0; border-bottom:1px solid var(--rule)}
 .label {margin:0}.label span {font-weight:450}
 em {font-style:normal; position:relative; white-space:nowrap}
 em::after {content:''; position:absolute; inset:74% -1% 5%; background:var(--marker); z-index:-1; transform:rotate(-1.6deg); border-radius:40% 10% 50% 15%}
+.intro p:not(.label) {text-wrap:balance}
+.intro .bio {display:block; text-wrap:pretty}
 .intro .links,.missing .links {margin-top:22px}
 img.art,.card img {display:block; width:100%; height:auto; mix-blend-mode:multiply}
 .intro img {max-width:470px; justify-self:center}
@@ -44,8 +50,10 @@ img.art,.card img {display:block; width:100%; height:auto; mix-blend-mode:multip
 .story img {width:72px; position:absolute; right:12px; top:5px}
 .story h3 {margin-top:20px; color:var(--ink)}
 .story p {font-weight:400; font-size:15px}
-.story:hover {background:#e2f0fb; text-decoration:none}
-.story:hover b,.story:focus-visible b {text-decoration:underline; text-underline-offset:4px}
+.story:is(:hover,:focus-visible) {background:#e2f0fb; color:var(--deep); text-decoration:none}
+@media(prefers-reduced-motion:no-preference){
+  .story {transition:background-color .16s ease, color .16s ease}
+}
 .pair {align-items:stretch}
 .pair article {display:flex; flex-direction:column}
 .card {display:block; margin-inline:-1%}
@@ -89,7 +97,7 @@ footer h2 {margin-bottom:8px}
   .brand {font-size:20px; gap:8px}.brand img {width:50px}
   section,footer {padding:42px 0}h2 {font-size:26px; margin-bottom:24px}
   .intro {padding:clamp(44px,5vw,76px) 0; grid-template-columns:46% 54%; gap:0}
-  .intro img {max-width:none}.intro p {font-size:18px}
+  .intro img {max-width:none}.intro p {font-size:clamp(16px,1.65vw,18px); max-width:23em}
   h1 {font-size:clamp(34px,4.45vw,56px)}h3 {font-size:clamp(22px,2.4vw,29px)}
   .story {display:grid; grid-template-columns:26% 1fr; gap:6%; align-items:center; padding:24px 5%}
   .story img {position:static; width:100%}.story h3 {margin-top:7px}.story p {font-size:16px}
